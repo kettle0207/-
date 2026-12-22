@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSC まわり おさんぽMAP</title>
+<meta name="claude:search" content="関西学院大学 神戸三田キャンパスのまわりを、ミニチュアの街のような3Dジオラマで見られるおすすめスポットマップ。指やマウスで回したりズームしたりして、ピンをタップすると下宿エリア、ごはん、買い物、交通、遊び、生活のスポット情報が下から出てきます。ネイビーとベージュの落ち着いた配色の、オープンキャンパス向け周辺ガイド。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f2ea,#0f1a2e);
+  --ink:light-dark(#1b2333,#eef1f6);
+  --mute:light-dark(#5d6576,#a9b2c3);
+  --navy:#1f3a6b;
+  --panel:light-dark(#ffffff,#172640);
+  --line:light-dark(#e3dccd,#2a3b5c);
+  --sky1:light-dark(#c9dbea,#0b1528);
+  --sky2:light-dark(#f2efe6,#1d2f4f);
+  --chip:light-dark(#ffffffe6,#172640e6);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{background:var(--navy);color:#fff;padding:14px max(16px,4vw) 14px}
+h1{margin:0;font-size:clamp(26px,4.6vw,40px);line-height:1.05;font-weight:700;letter-spacing:.02em}
+header p{margin:6px 0 0;font-size:15px;color:#d7e0ef;max-width:64ch}
+main{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2))}
+#stage{position:absolute;inset:0;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;pointer-events:auto;border:0;border-radius:999px;padding:3px 10px 3px 8px;font:500 13px/1.4 inherit;font-family:inherit;color:#1b2333;background:#fffffff0;box-shadow:0 2px 6px #0003;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:6px;will-change:transform}
+.lab[hidden]{display:none!important}
+.lab i{width:9px;height:9px;border-radius:50%;flex:none}
+.lab.on{background:var(--navy);color:#fff}
+.lab:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+.land{position:absolute;left:0;top:0;pointer-events:none;font-weight:700;font-size:14px;color:#fff;background:#1f3a6bdd;padding:4px 12px;border-radius:6px;white-space:nowrap}
+#chips{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:12px max(16px,4vw);overflow-x:auto;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;min-height:44px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:0 16px;font:500 15px/1 inherit;font-family:inherit;display:flex;align-items:center;gap:8px;cursor:pointer;backdrop-filter:blur(6px)}
+#chips button i{width:10px;height:10px;border-radius:50%}
+#chips button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+#chips button:focus-visible,#close:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+#note{position:absolute;left:max(16px,4vw);bottom:12px;font-size:13px;color:var(--mute);background:var(--chip);padding:4px 10px;border-radius:6px;max-width:calc(100% - 32px)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+#sheet{position:absolute;left:50%;bottom:0;width:min(560px,100%);transform:translate(-50%,105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);background:var(--panel);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0003;padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:72%;overflow-y:auto}
+#sheet.open{transform:translate(-50%,0)}
+#sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+#sheet .top{display:flex;align-items:flex-start;gap:12px}
+#sheet .top div{flex:1}
+#gname{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute)}
+#gname i{width:10px;height:10px;border-radius:50%}
+#check{font-size:13px;font-weight:700;color:#8a5a00;background:#fbe9c2;border-radius:4px;padding:1px 8px;margin-left:6px}
+#sname{margin:2px 0 0;font-size:24px;line-height:1.2}
+#close{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+#sdesc{margin:10px 0 12px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0 0 14px;padding:12px 0;border-block:1px solid var(--line)}
+dt{color:var(--mute);font-size:14px}
+dd{margin:0;font-weight:500}
+.senpai{background:light-dark(#eef2f9,#1f3150);border-radius:10px;padding:10px 14px}
+.senpai b{display:block;font-size:13px;color:var(--mute)}
+.senpai p{margin:2px 0 0}
+.senpai p.empty{color:var(--mute);font-size:14px}
+@media(max-width:600px){header p{font-size:14px}#note{bottom:8px}}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>KSC まわり おさんぽMAP</h1>
+  <p>関西学院大学 神戸三田キャンパスのまわりを、ミニチュアの街で見てみよう。ドラッグやスワイプでぐるっと回し、ピンをタップするとくわしい情報が出ます。</p>
+</header>
+<main>
+  <div id="loading">街を組み立てています…</div>
+  <div id="stage" aria-label="キャンパス周辺の3Dマップ"></div>
+  <div id="labels"></div>
+  <nav id="chips" aria-label="ジャンルの切りかえ"></nav>
+  <div id="note">お店の名前・時間・値段はサンプルです。在学生に確認して書きかえてください。位置関係はだいたいの目安です。</div>
+  <section id="sheet" aria-live="polite" aria-hidden="true">
+    <div class="grip"></div>
+    <div class="top">
+      <div>
+        <span id="gname"><i></i><span></span></span><span id="check">要確認</span>
+        <h2 id="sname"></h2>
+      </div>
+      <button id="close" aria-label="とじる">×</button>
+    </div>
+    <p id="sdesc"></p>
+    <dl>
+      <dt>キャンパスから</dt><dd id="stime"></dd>
+      <dt id="pricel">値段の目安</dt><dd id="sprice"></dd>
+    </dl>
+    <div class="senpai"><b>先輩のおすすめ</b><p id="ssenpai"></p></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ==== スポットのデータ（ここを書きかえてください） ====
+   g: ジャンル / p: [東西, 南北] の位置（ジオラマ上の目安） / check: true なら「要確認」を表示 */
+const SPOTS=[
+  {id:'h1',g:'home',name:'キャンパス近くの学生マンション街（仮）',short:'学生マンション街',p:[-6,6],desc:'キャンパスまで歩いて通える住宅地。朝ゆっくりできるのが魅力。',time:'徒歩10分くらい（目安）',price:'家賃は物件ごとにちがいます',senpai:'',check:true},
+  {id:'h2',g:'home',name:'ウッディタウン中央駅まわり',short:'ウッディタウン',p:[12,6],desc:'駅・スーパー・お店がまとまっていて、一人暮らしの生活がしやすいエリア。',time:'バスで10分くらい（目安）',price:'家賃は物件ごとにちがいます',senpai:'',check:true},
+  {id:'h3',g:'home',name:'新三田駅まわり',short:'新三田駅まわり',p:[15,-11],desc:'JRで大阪・神戸方面に出やすい。アルバイトや遊びで街に出たい人向き。',time:'バスで15分くらい（目安）',price:'家賃は物件ごとにちがいます',senpai:'',check:true},
+  {id:'f1',g:'food',name:'駅前の定食屋さん（仮）',short:'定食屋さん',p:[7,6.5],desc:'ごはん大盛りで、野菜もとれる定食が人気。自炊につかれた日に。',time:'バスで10分くらい（目安）',price:'700〜900円くらい（要確認）',senpai:'',check:true},
+  {id:'f2',g:'food',name:'学生に人気のラーメン屋さん（仮）',short:'ラーメン屋さん',p:[-1.5,7.5],desc:'授業のあとに友だちと寄りやすい、キャンパスから近いお店。',time:'徒歩10分くらい（目安）',price:'800円くらい（要確認）',senpai:'',check:true},
+  {id:'f3',g:'food',name:'ゆっくりできるカフェ（仮）',short:'カフェ',p:[9,-15.5],desc:'レポートや勉強にも使える、落ち着いたカフェ。',time:'バスで15分くらい（目安）',price:'ドリンク400〜600円くらい（要確認）',senpai:'',check:true},
+  {id:'s1',g:'shop',name:'イオン三田ウッディタウン店',short:'イオン',p:[11,0.5],desc:'食料品から日用品・服までそろう大きなお店。一人暮らしの買い出しの中心。',time:'バスで10分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'s2',g:'shop',name:'キャンパス近くのコンビニ（仮）',short:'コンビニ',p:[-3.5,4],desc:'お昼ごはんや文房具をさっと買える。',time:'徒歩5分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'s3',g:'shop',name:'ドラッグストア（仮）',short:'ドラッグストア',p:[9.5,8],desc:'薬・シャンプー・洗剤など、生活用品がまとめて買える。',time:'バスで10分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'t1',g:'move',name:'JR 新三田駅',short:'JR 新三田駅',p:[12,-14],desc:'JR宝塚線（福知山線）の駅。大阪方面へ乗りかえなしで行ける。キャンパスへはバスが出ています。',time:'バスで15分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'t2',g:'move',name:'神戸電鉄 ウッディタウン中央駅',short:'ウッディタウン中央駅',p:[9,3],desc:'神戸電鉄 公園都市線の駅。神戸の三宮方面へは乗りかえて行きます。',time:'バスで10分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'t3',g:'move',name:'キャンパス前のバス停（仮）',short:'バス停',p:[3,3.5],desc:'駅とキャンパスを結ぶバスののりば。時刻表は出発前にチェック。',time:'すぐ',price:'',senpai:'',check:true},
+  {id:'p1',g:'play',name:'神戸三田プレミアム・アウトレット',short:'アウトレット',p:[3,-10],desc:'ブランドのお店がたくさん集まる大きなアウトレット。休みの日のお出かけに。',time:'バスや車で15分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'p2',g:'play',name:'兵庫県立 有馬富士公園',short:'有馬富士公園',p:[-4,-13],desc:'広い芝生や池がある大きな公園。散歩やピクニックで気分転換に。',time:'バスや車で15分くらい（目安）',price:'入園は無料（要確認）',senpai:'',check:true},
+  {id:'p3',g:'play',name:'兵庫県立 人と自然の博物館',short:'人と自然の博物館',p:[17,-4.5],desc:'兵庫の自然や生き物について学べる博物館。フラワータウン駅の近く。',time:'電車やバスで20分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'l1',g:'life',name:'三田市民病院',short:'三田市民病院',p:[15,0.5],desc:'三田市の大きな総合病院。体調をくずしたときのために場所を知っておこう。',time:'バスや車で15分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'l2',g:'life',name:'郵便局（仮）',short:'郵便局',p:[-5,0],desc:'荷物を送ったり、ゆうちょのATMを使ったりできる。',time:'徒歩10分くらい（目安）',price:'',senpai:'',check:true},
+  {id:'l3',g:'life',name:'銀行ATM（仮）',short:'銀行ATM',p:[6.5,-1.5],desc:'仕送りの引き出しなどに。使える時間や手数料をチェック。',time:'徒歩15分くらい（目安）',price:'',senpai:'',check:true}
+];
+const G={
+  home:{n:'下宿エリア',c:'#a6506d'},
+  food:{n:'ごはん・カフェ',c:'#c0643f'},
+  shop:{n:'買い物',c:'#c79a1e'},
+  move:{n:'駅・バス',c:'#2f5aa8'},
+  play:{n:'遊び・息抜き',c:'#4f8a5b'},
+  life:{n:'生活に必要な場所',c:'#3d8c8c'}
+};
+
+const $=i=>document.getElementById(i);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let filter='all',sel=null;
+
+/* ---- ジャンルボタン ---- */
+const chips=$('chips');
+chips.innerHTML=[['all','すべて','#8a93a5'],...Object.entries(G).map(([k,v])=>[k,v.n,v.c])]
+  .map(([k,n,c])=>`<button id="chip-${k}" data-g="${k}" aria-pressed="${k==='all'}"><i style="background:${c}"></i>${n}</button>`).join('');
+
+/* ---- 3Dシーン ---- */
+const stage=$('stage');
+const scene=new THREE.Scene();
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+stage.appendChild(renderer.domElement);
+$('loading').remove();
+
+const camera=new THREE.PerspectiveCamera(40,1,0.5,300);
+camera.position.set(9,30,30);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(5,0,-3);
+controls.enableDamping=true;
+controls.dampingFactor=.08;
+controls.maxPolarAngle=1.25;
+controls.minDistance=10;
+controls.maxDistance=70;
+controls.screenSpacePanning=false;
+
+scene.add(new THREE.HemisphereLight(0xf4f1ea,0x8a9a7a,.75));
+const sun=new THREE.DirectionalLight(0xfff3e0,.9);
+sun.position.set(-18,30,14);
+sun.target.position.set(5,0,-3);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});
+sun.shadow.bias=-.0008;
+scene.add(sun,sun.target);
+
+const mc={};
+const M=c=>mc[c]||(mc[c]=new THREE.MeshStandardMaterial({color:c,roughness:.95,flatShading:true}));
+const add=(geo,c,x,y,z,sh=true)=>{const m=new THREE.Mesh(geo,M(c));m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;scene.add(m);return m};
+const box=(w,h,d,c,x,z,y=0,ry=0)=>{const m=add(new THREE.BoxGeometry(w,h,d),c,x,y+h/2,z);m.rotation.y=ry;return m};
+const roof=(w,d,h,c,x,z,y)=>{const m=add(new THREE.ConeGeometry(Math.SQRT1_2,1,4),c,x,y+h/2,z);m.rotation.y=Math.PI/4;m.scale.set(w,h,d);return m};
+
+/* 地面（丸いジオラマの台） */
+const CX=5,CZ=-3,R=21;
+add(new THREE.CylinderGeometry(R,R+.6,1.6,72),'#a9bd88',CX,-.8,CZ,false);
+add(new THREE.CylinderGeometry(R+.62,R+1.2,1.2,72),'#7d6a52',CX,-2.2,CZ,false);
+
+/* 道と線路 */
+const strip=(a,b,w,c,y)=>{const dx=b[0]-a[0],dz=b[1]-a[1];const m=box(Math.hypot(dx,dz)+w,.06,w,c,(a[0]+b[0])/2,(a[1]+b[1])/2,y,-Math.atan2(dz,dx));m.castShadow=false;return m};
+[[[0,0],[9,3]],[[9,3],[16,-3]],[[0,0],[3,-10]],[[3,-10],[12,-14]],[[3,-10],[-4,-13]],[[16,-3],[12,-14]],[[0,0],[-6,6]],[[0,0],[-5,0]],[[9,3],[12,6]],[[9,3],[11,.5]],[[16,-3],[15,.5]],[[0,0],[-1.5,7.5]]]
+  .forEach(([a,b])=>strip(a,b,.9,'#ebe3cf',0));
+[[[1,6.5],[9,3]],[[9,3],[16,-3]],[[16,-3],[22,-7]]].forEach(([a,b])=>strip(a,b,.38,'#5b6170',.07));
+[[[6,-21],[12,-14]],[[12,-14],[19,-5]],[[19,-5],[22,-1]]].forEach(([a,b])=>strip(a,b,.38,'#5b6170',.07));
+
+/* キャンパス（白い壁と赤い屋根） */
+box(8,.05,6.6,'#9cc47e',0,-.6,0).castShadow=false;
+const wall='#f6f0e4',tile='#b5532f';
+const bld=(w,d,h,x,z)=>{box(w,h,d,wall,x,z);roof(w*1.06,d*1.1,.9,tile,x,z,h)};
+bld(3,1.8,1.4,-2,-2);bld(3,1.8,1.4,2,-2);bld(5,1.5,1.2,0,1.4);bld(1.6,1.6,1.8,-2.6,-.2);
+box(.9,2.8,.9,wall,0,-3.4);roof(1,1,1,tile,0,-3.4,2.8);
+
+/* 駅舎 */
+const station=(x,z,ry)=>{box(3.2,.7,1.2,'#e7e2d8',x,z,0,ry);box(3.4,.12,1.4,'#2f5aa8',x,z,.7,ry)};
+station(12,-14,-.85);station(9,3,.35);station(16,-3,.5);
+
+/* 家・マンション */
+let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const town=(cx,cz,n,r,tall)=>{for(let i=0;i<n;i++){const a=rnd()*6.28,d=.8+rnd()*r,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
+  if(tall&&rnd()<.5){box(1,1.6+rnd()*1.4,1,'#ece6da',x,z)}else{const h=.6+rnd()*.3;box(.9,h,.8,['#f1ebe0','#e6ddcc','#dcd5c8'][i%3],x,z);roof(.95,.9,.5,['#6d7f99','#9a5a46','#7b6a5c'][i%3],x,z,h)}}};
+town(-6,6,9,2.2,true);town(12,6,10,2.4,true);town(15,-11,9,2.4,true);town(9,-17,5,2,false);town(18,-1,6,2,false);
+
+/* ふつうの建物（お店など） */
+const shop=(x,z,c,w=1.4,h=.9)=>{box(w,h,w*.8,'#efe8dc',x,z);box(w*1.05,.12,w*.85,c,x,z,h)};
+SPOTS.filter(p=>['food','shop','life'].includes(p.g)).forEach(p=>shop(p.p[0],p.p[1],G[p.g].c));
+box(3.6,1.2,3,'#e8ddd0',11,.5);box(3.8,.14,3.2,'#c79a1e',11,.5,1.2);
+box(2.4,2.2,1.6,'#f4f4f2',15,.5);box(.6,.6,.12,'#c0392b',15,-.3,1.4);
+for(let i=0;i<5;i++)box(1.4,.7,1,'#efe5d6',1+(i%3)*1.6,-9.2-Math.floor(i/3)*1.6);
+box(2.2,1,1.6,'#d9d2c4',17,-4.5);
+
+/* 公園と有馬富士 */
+add(new THREE.CylinderGeometry(3.2,3.2,.06,32),'#8fbe72',-4,.03,-13,false);
+add(new THREE.ConeGeometry(2.4,3.4,7),'#6f9a58',-6,1.7,-15.5);
+add(new THREE.CylinderGeometry(1,1,.08,20),'#7fb0cf',-2.4,.06,-12,false);
+
+/* 木と遠くの山 */
+const tree=(x,z,k)=>{const h=.6+k*.6;add(new THREE.CylinderGeometry(.07,.09,.4,5),'#7a5c40',x,.2,z);add(new THREE.ConeGeometry(.42+k*.15,h,6),['#5f8f4e','#6f9d57','#4e7d45'][Math.floor(k*3)%3],x,.4+h/2,z)};
+const clear=(x,z)=>Math.hypot(x,z)>4.6&&SPOTS.every(p=>Math.hypot(p.p[0]-x,p.p[1]-z)>1.6)&&Math.hypot(x-CX,z-CZ)<R-.8;
+for(let i=0;i<170;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*R,x=CX+Math.cos(a)*d,z=CZ+Math.sin(a)*d;if(clear(x,z))tree(x,z,rnd())}
+[[0,-24,7],[14,-26,6],[-10,-20,6],[26,-14,5],[-14,-6,5]].forEach(([x,z,r],i)=>{const m=add(new THREE.IcosahedronGeometry(r,1),['#86a06d','#93ab7c','#9fb589'][i%3],x,-r*.45,z,false);m.scale.y=.55});
+
+/* ピン */
+const pins=[],hits=[];
+const headG=new THREE.SphereGeometry(.42,20,14),stemG=new THREE.CylinderGeometry(.06,.06,1.8,6),hitG=new THREE.SphereGeometry(.95,8,6);
+const hitM=new THREE.MeshBasicMaterial({visible:false});
+SPOTS.forEach((p,i)=>{const grp=new THREE.Group();grp.position.set(p.p[0],0,p.p[1]);
+  const st=new THREE.Mesh(stemG,M('#4a4f5a'));st.position.y=1.2;
+  const hd=new THREE.Mesh(headG,new THREE.MeshStandardMaterial({color:G[p.g].c,roughness:.5}));hd.position.y=2.4;hd.castShadow=true;
+  const ht=new THREE.Mesh(hitG,hitM);ht.position.y=2.2;ht.userData.i=i;
+  grp.add(st,hd,ht);scene.add(grp);pins.push({grp,hd,p,ph:i*.7});hits.push(ht)});
+
+/* ラベル */
+const labels=$('labels');
+labels.innerHTML=SPOTS.map((p,i)=>`<button class="lab" id="lab-${p.id}" data-i="${i}"><i style="background:${G[p.g].c}"></i>${p.short}</button>`).join('')+'<div class="land" id="land">関西学院大学 神戸三田キャンパス</div>';
+const labEls=SPOTS.map(p=>$('lab-'+p.id)),land=$('land');
+const v=new THREE.Vector3();
+const place=(el,x,y,z,dy)=>{v.set(x,y,z).project(camera);
+  if(v.z>1){el.style.display='none';return}
+  el.style.display='';
+  el.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px) translate(-50%,${dy}%)`};
+
+/* サイズ調整 */
+let W=1,H=1;
+const fit=()=>{W=stage.clientWidth;H=stage.clientHeight;renderer.setSize(W,H);camera.aspect=W/H;camera.fov=camera.aspect<.8?58:camera.aspect<1.2?48:40;camera.updateProjectionMatrix()};
+const ro=new ResizeObserver(fit);ro.observe(stage);fit();
+
+/* 表示の切りかえ・選択 */
+let goal=null;
+const sheet=$('sheet');
+function apply(){
+  pins.forEach((o,i)=>{const on=filter==='all'||o.p.g===filter;o.grp.visible=on;labEls[i].hidden=!on;labEls[i].classList.toggle('on',sel===i);o.hd.scale.setScalar(sel===i?1.45:1)});
+  chips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===filter));
+}
+function open(i){
+  sel=i;const p=SPOTS[i],g=G[p.g];
+  $('gname').querySelector('i').style.background=g.c;
+  $('gname').querySelector('span').textContent=g.n;
+  $('check').hidden=!p.check;
+  $('sname').textContent=p.name;
+  $('sdesc').textContent=p.desc;
+  $('stime').textContent=p.time;
+  $('pricel').hidden=$('sprice').hidden=!p.price;
+  $('sprice').textContent=p.price;
+  const sp=$('ssenpai');sp.textContent=p.senpai||'在学生に聞いたおすすめコメントを、ここに書きこんでください。';sp.className=p.senpai?'':'empty';
+  sheet.classList.add('open');sheet.setAttribute('aria-hidden','false');
+  goal=new THREE.Vector3(p.p[0],0,p.p[1]+(H>W?3:1.5));
+  apply();
+}
+function close(){sel=null;sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');apply()}
+$('close').addEventListener('click',close);
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.g;if(sel!==null&&filter!=='all'&&SPOTS[sel].g!==filter)close();apply()});
+labels.addEventListener('click',e=>{const b=e.target.closest('.lab');if(b)open(+b.dataset.i)});
+
+/* ピンをタップ */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(hits.filter(m=>m.parent.visible))[0];
+  if(h)open(h.object.userData.i);else if(sel!==null)close()});
+controls.addEventListener('start',()=>{goal=null});
+
+/* 描画ループ */
+const clock=new THREE.Clock();
+function loop(){
+  const t=clock.getElapsedTime();
+  if(goal){const d=goal.clone().sub(controls.target).multiplyScalar(.1);controls.target.add(d);camera.position.add(d);if(d.lengthSq()<1e-5)goal=null}
+  controls.update();
+  if(!reduce)pins.forEach(o=>{o.hd.position.y=2.4+Math.sin(t*1.6+o.ph)*.12});
+  renderer.render(scene,camera);
+  SPOTS.forEach((p,i)=>{if(!labEls[i].hidden)place(labEls[i],p.p[0],3.3,p.p[1],-100)});
+  place(land,0,4.2,-1,-100);
+  requestAnimationFrame(loop);
+}
+
+/* 再読みこみ時に状態を戻す */
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({filter,sel}));
+const start=d=>{filter=d?.filter&&(d.filter==='all'||G[d.filter])?d.filter:'all';apply();if(Number.isInteger(d?.sel)&&SPOTS[d.sel])open(d.sel);loop()};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+
+addEventListener('claude:export',e=>e.detail.setRows('#labels',SPOTS.map(p=>({'ジャンル':G[p.g].n,'スポット':p.name,'紹介':p.desc,'キャンパスから':p.time,'値段の目安':p.price,'先輩のおすすめ':p.senpai,'要確認':p.check?'はい':''}))));
+}
+</script>
+</body>
+</html>
